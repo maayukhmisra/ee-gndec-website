@@ -1,37 +1,76 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\ee_media\Controller;
 
+use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\Database\Database;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Url;
+use Drupal\ee_media\Service\MediaValidationService;
+use Drupal\file\FileInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RedirectResponse;
-use Drupal\Core\Url;
 
 /**
  * Controller for EE Media REST API and Admin UI.
  *
  * API endpoints:
- *   GET /api/media                          -- list all public active assets
- *   GET /api/media/{id}                     -- single asset by ID
- *   GET /api/media/module/{module_ref}      -- assets filtered by owning module
+ *   GET /api/media                          -- list public active assets
+ *   GET /api/media/{id}                     -- single public active asset by ID
+ *   GET /api/media/module/{module_ref}      -- public active assets by module
  *
  * Admin routes:
  *   /admin/ee-gndec/media                   -- list & manage all assets
- *   /admin/ee-gndec/media/{id}/delete       -- delete an asset
- *
- * This module centralizes the media handling that was previously scattered
- * across ee_notices, ee_events, ee_research, and ee_labs (each of which had
- * a plain attachment_url field). Assets stored here can be referenced by
- * any of those modules via (module_ref, ref_id).
  */
 class EeMediaController extends ControllerBase {
 
-  // -- Helpers ---------------------------------------------------------------
+  /**
+   * Allowed owning module filters.
+   */
+  private const VALID_MODULES = [
+    'ee_notices',
+    'ee_events',
+    'ee_research',
+    'ee_labs',
+    'general',
+  ];
 
   /**
-   * Returns a JsonResponse with CORS headers for dev convenience.
+   * Allowed file type filters.
+   */
+  private const VALID_TYPES = [
+    'pdf',
+    'image',
+    'document',
+    'spreadsheet',
+    'other',
+  ];
+
+  public function __construct(
+    protected Connection $database,
+    protected TimeInterface $time,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected MediaValidationService $mediaValidation,
+  ) {}
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    return new static(
+      $container->get('database'),
+      $container->get('datetime.time'),
+      $container->get('entity_type.manager'),
+      $container->get('ee_media.validation'),
+    );
+  }
+
+  /**
+   * Returns a JsonResponse with cache and CORS headers.
    */
   private function json(mixed $data, int $status = 200): JsonResponse {
     $response = new JsonResponse($data, $status);
@@ -41,36 +80,100 @@ class EeMediaController extends ControllerBase {
   }
 
   /**
-   * Fetch a single active asset row from DB.
+   * Fetches a single public, active asset row from the database.
    */
-  private function fetchOne(int $id): ?object {
-    return Database::getConnection()
+  private function fetchPublicOne(int $id): ?object {
+    $row = $this->database
       ->select('ee_media_assets', 'm')
       ->fields('m')
       ->condition('m.id', $id)
       ->condition('m.status', 1)
+      ->condition('m.is_public', 1)
       ->execute()
       ->fetchObject();
+
+    return $row ?: NULL;
   }
 
   /**
-   * Format a DB row as a clean API array.
+   * Checks whether an asset row may be exposed through the public API.
+   */
+  private function isAssetPubliclyAccessible(object $row): bool {
+    if ((int) $row->status !== 1 || (int) $row->is_public !== 1) {
+      return FALSE;
+    }
+
+    if ($this->mediaValidation->validateFileUrl((string) $row->file_url) !== NULL) {
+      return FALSE;
+    }
+
+    $fid = (int) ($row->fid ?? 0);
+    if ($fid > 0) {
+      $file = $this->entityTypeManager->getStorage('file')->load($fid);
+      if (!$file instanceof FileInterface || $file->isTemporary() || !$file->access('download', $this->currentUser())) {
+        return FALSE;
+      }
+    }
+
+    return TRUE;
+  }
+
+  /**
+   * Formats a DB row as a clean public API array without internal metadata.
    */
   private function formatAsset(object $row): array {
     return [
-      'id'           => (int) $row->id,
-      'title'        => $row->title,
-      'description'  => $row->description,
-      'file_url'     => $row->file_url,
-      'file_type'    => $row->file_type,
-      'file_size_kb' => (int) $row->file_size_kb,
-      'module_ref'   => $row->module_ref,
-      'ref_id'       => (int) $row->ref_id,
-      'tags'         => $row->tags ? array_map('trim', explode(',', $row->tags)) : [],
-      'is_public'    => (bool) $row->is_public,
-      'created'      => (int) $row->created,
-      'created_human' => date('d M Y', $row->created),
+      'id'            => (int) $row->id,
+      'title'         => (string) $row->title,
+      'description'   => $row->description,
+      'file_url'      => (string) $row->file_url,
+      'file_type'     => (string) $row->file_type,
+      'file_size_kb'  => (int) $row->file_size_kb,
+      'module_ref'    => (string) $row->module_ref,
+      'ref_id'        => (int) $row->ref_id,
+      'tags'          => $row->tags ? array_map('trim', explode(',', (string) $row->tags)) : [],
+      'is_public'     => (bool) $row->is_public,
+      'created'       => (int) $row->created,
+      'created_human' => date('d M Y', (int) $row->created),
     ];
+  }
+
+  /**
+   * Safely reads a scalar query parameter, distinguishing non-scalar inputs.
+   *
+   * @return array{present: bool, valid: bool, value: string}
+   */
+  private function readQueryScalar(Request $request, string $key): array {
+    $all = $request->query->all();
+    if (!array_key_exists($key, $all)) {
+      return ['present' => FALSE, 'valid' => TRUE, 'value' => ''];
+    }
+    $raw = $all[$key];
+    if ($raw === NULL) {
+      return ['present' => TRUE, 'valid' => TRUE, 'value' => ''];
+    }
+    if (!is_scalar($raw)) {
+      return ['present' => TRUE, 'valid' => FALSE, 'value' => ''];
+    }
+    return ['present' => TRUE, 'valid' => TRUE, 'value' => (string) $raw];
+  }
+
+  /**
+   * Parses and validates a positive integer limit query parameter.
+   */
+  private function parseLimit(Request $request, int $default, int $max): ?int {
+    $param = $this->readQueryScalar($request, 'limit');
+    if (!$param['present']) {
+      return $default;
+    }
+    if (!$param['valid'] || !ctype_digit($param['value'])) {
+      return NULL;
+    }
+    $limit = (int) $param['value'];
+    if ($limit < 1) {
+      return NULL;
+    }
+    return min($limit, $max);
   }
 
   // -- Public JSON API -------------------------------------------------------
@@ -85,38 +188,51 @@ class EeMediaController extends ControllerBase {
    *   ?tags=syllabus  (partial match against tags field)
    */
   public function list(Request $request): JsonResponse {
-    $db    = Database::getConnection();
-    $query = $db->select('ee_media_assets', 'm')
+    $limit = $this->parseLimit($request, 20, 100);
+    if ($limit === NULL) {
+      return $this->json(['status' => 'error', 'message' => 'Invalid limit parameter.'], 400);
+    }
+
+    $moduleParam = $this->readQueryScalar($request, 'module_ref');
+    if (!$moduleParam['valid'] || ($moduleParam['value'] !== '' && !in_array($moduleParam['value'], self::VALID_MODULES, TRUE))) {
+      return $this->json(['status' => 'error', 'message' => 'Invalid module_ref parameter.'], 400);
+    }
+
+    $typeParam = $this->readQueryScalar($request, 'file_type');
+    if (!$typeParam['valid'] || ($typeParam['value'] !== '' && !in_array($typeParam['value'], self::VALID_TYPES, TRUE))) {
+      return $this->json(['status' => 'error', 'message' => 'Invalid file_type parameter.'], 400);
+    }
+
+    $tagParam = $this->readQueryScalar($request, 'tags');
+    if (!$tagParam['valid']) {
+      return $this->json(['status' => 'error', 'message' => 'Invalid tags parameter.'], 400);
+    }
+
+    $query = $this->database->select('ee_media_assets', 'm')
       ->fields('m')
       ->condition('m.status', 1)
       ->condition('m.is_public', 1)
       ->orderBy('m.created', 'DESC');
 
-    // Optional module_ref filter
-    $validModules = ['ee_notices', 'ee_events', 'ee_research', 'ee_labs', 'general'];
-    $moduleRef = $request->query->get('module_ref');
-    if ($moduleRef && in_array($moduleRef, $validModules)) {
-      $query->condition('m.module_ref', $moduleRef);
+    if ($moduleParam['value'] !== '') {
+      $query->condition('m.module_ref', $moduleParam['value']);
     }
 
-    // Optional file_type filter
-    $validTypes = ['pdf', 'image', 'document', 'spreadsheet', 'other'];
-    $fileType = $request->query->get('file_type');
-    if ($fileType && in_array($fileType, $validTypes)) {
-      $query->condition('m.file_type', $fileType);
+    if ($typeParam['value'] !== '') {
+      $query->condition('m.file_type', $typeParam['value']);
     }
 
-    // Optional tag search (LIKE %tag%)
-    $tag = $request->query->get('tags');
-    if ($tag) {
-      $query->condition('m.tags', '%' . Database::getConnection()->escapeLike($tag) . '%', 'LIKE');
+    $tag = trim($tagParam['value']);
+    if ($tag !== '') {
+      $query->condition('m.tags', '%' . $this->database->escapeLike($tag) . '%', 'LIKE');
     }
 
-    // Limit
-    $limit = min((int) ($request->query->get('limit', 20)), 100);
     $query->range(0, $limit);
 
-    $rows   = $query->execute()->fetchAll();
+    $rows = array_values(array_filter(
+      $query->execute()->fetchAll(),
+      fn(object $row): bool => $this->isAssetPubliclyAccessible($row),
+    ));
     $assets = array_map([$this, 'formatAsset'], $rows);
 
     return $this->json([
@@ -130,8 +246,8 @@ class EeMediaController extends ControllerBase {
    * GET /api/media/{id}
    */
   public function single(int $id, Request $request): JsonResponse {
-    $row = $this->fetchOne($id);
-    if (!$row) {
+    $row = $this->fetchPublicOne($id);
+    if (!$row || !$this->isAssetPubliclyAccessible($row)) {
       return $this->json(['status' => 'error', 'message' => 'Media asset not found.'], 404);
     }
     return $this->json(['status' => 'ok', 'asset' => $this->formatAsset($row)]);
@@ -140,32 +256,41 @@ class EeMediaController extends ControllerBase {
   /**
    * GET /api/media/module/{module_ref}
    *
-   * Convenience endpoint -- returns all public assets for a given module.
+   * Returns public active assets for a given module.
    * Also supports ?ref_id=N to narrow to a specific record.
    */
   public function byModule(string $module_ref, Request $request): JsonResponse {
-    $validModules = ['ee_notices', 'ee_events', 'ee_research', 'ee_labs', 'general'];
-    if (!in_array($module_ref, $validModules)) {
+    if (!in_array($module_ref, self::VALID_MODULES, TRUE)) {
       return $this->json(['status' => 'error', 'message' => 'Unknown module reference.'], 400);
     }
 
-    $db    = Database::getConnection();
-    $query = $db->select('ee_media_assets', 'm')
+    $limit = $this->parseLimit($request, 50, 200);
+    if ($limit === NULL) {
+      return $this->json(['status' => 'error', 'message' => 'Invalid limit parameter.'], 400);
+    }
+
+    $refIdParam = $this->readQueryScalar($request, 'ref_id');
+    if (!$refIdParam['valid'] || ($refIdParam['present'] && $refIdParam['value'] !== '' && !ctype_digit($refIdParam['value']))) {
+      return $this->json(['status' => 'error', 'message' => 'Invalid ref_id parameter.'], 400);
+    }
+
+    $query = $this->database->select('ee_media_assets', 'm')
       ->fields('m')
       ->condition('m.status', 1)
       ->condition('m.is_public', 1)
       ->condition('m.module_ref', $module_ref)
       ->orderBy('m.created', 'DESC');
 
-    $refId = $request->query->get('ref_id');
-    if ($refId && ctype_digit((string) $refId)) {
-      $query->condition('m.ref_id', (int) $refId);
+    if ($refIdParam['present'] && $refIdParam['value'] !== '') {
+      $query->condition('m.ref_id', (int) $refIdParam['value']);
     }
 
-    $limit = min((int) ($request->query->get('limit', 50)), 200);
     $query->range(0, $limit);
 
-    $rows   = $query->execute()->fetchAll();
+    $rows = array_values(array_filter(
+      $query->execute()->fetchAll(),
+      fn(object $row): bool => $this->isAssetPubliclyAccessible($row),
+    ));
     $assets = array_map([$this, 'formatAsset'], $rows);
 
     return $this->json([
@@ -182,15 +307,23 @@ class EeMediaController extends ControllerBase {
    * Admin listing page for all media assets.
    */
   public function adminList(): array {
-    $db   = Database::getConnection();
-    $rows = $db->select('ee_media_assets', 'm')
+    $rows = $this->database->select('ee_media_assets', 'm')
       ->fields('m')
       ->orderBy('m.created', 'DESC')
       ->execute()
       ->fetchAll();
 
     $header = [
-      'ID', 'Title', 'Type', 'Module', 'File Size', 'Public', 'Status', 'Uploaded', 'Operations',
+      'ID',
+      'Title',
+      'Type',
+      'Source',
+      'Module',
+      'File Size',
+      'Public',
+      'Status',
+      'Uploaded',
+      'Operations',
     ];
 
     $typeIcons = [
@@ -204,26 +337,28 @@ class EeMediaController extends ControllerBase {
     $tableRows = [];
     foreach ($rows as $row) {
       $icon = $typeIcons[$row->file_type] ?? '📁';
+      $sourceLabel = !empty($row->fid) ? $this->t('Uploaded (#@fid)', ['@fid' => (int) $row->fid]) : $this->t('URL');
       $tableRows[] = [
-        $row->id,
-        $row->title,
-        $icon . ' ' . strtoupper($row->file_type),
-        str_replace('_', ' ', ucfirst($row->module_ref)),
-        $row->file_size_kb ? $row->file_size_kb . ' KB' : '—',
+        (int) $row->id,
+        (string) $row->title,
+        $icon . ' ' . strtoupper((string) $row->file_type),
+        $sourceLabel,
+        str_replace('_', ' ', ucfirst((string) $row->module_ref)),
+        $row->file_size_kb ? ((int) $row->file_size_kb) . ' KB' : '—',
         $row->is_public ? '✅ Yes' : '🔒 No',
         $row->status ? '✅ Active' : '⏸ Archived',
-        date('d M Y', $row->created),
+        date('d M Y', (int) $row->created),
         [
           'data' => [
             '#type'  => 'operations',
             '#links' => [
               'edit' => [
                 'title' => $this->t('Edit'),
-                'url'   => Url::fromRoute('ee_media.admin.edit', ['id' => $row->id]),
+                'url'   => Url::fromRoute('ee_media.admin.edit', ['id' => (int) $row->id]),
               ],
               'delete' => [
                 'title' => $this->t('Delete'),
-                'url'   => Url::fromRoute('ee_media.admin.delete', ['id' => $row->id]),
+                'url'   => Url::fromRoute('ee_media.admin.delete', ['id' => (int) $row->id]),
               ],
             ],
           ],
@@ -253,26 +388,15 @@ class EeMediaController extends ControllerBase {
 
     $build['api_info'] = [
       '#markup' => '<p><strong>' . $this->t('API Endpoints:') . '</strong><br>'
-        . '<code>GET /api/media</code> — all assets<br>'
-        . '<code>GET /api/media/{id}</code> — single asset<br>'
-        . '<code>GET /api/media/module/{module_ref}</code> — by module<br>'
+        . '<code>GET /api/media</code> — ' . $this->t('public active assets') . '<br>'
+        . '<code>GET /api/media/{id}</code> — ' . $this->t('single public active asset') . '<br>'
+        . '<code>GET /api/media/module/{module_ref}</code> — ' . $this->t('public active assets by module') . '<br>'
         . $this->t('Supports query params: ?module_ref=, ?file_type=, ?tags=, ?limit=') . '</p>',
     ];
 
+    $build['#cache'] = ['max-age' => 0];
+
     return $build;
-  }
-
-  /**
-   * Delete an asset record by ID and redirect back to admin list.
-   */
-  public function delete(int $id, Request $request): RedirectResponse {
-    Database::getConnection()
-      ->delete('ee_media_assets')
-      ->condition('id', $id)
-      ->execute();
-
-    $this->messenger()->addStatus($this->t('Media asset #@id has been deleted.', ['@id' => $id]));
-    return new RedirectResponse(Url::fromRoute('ee_media.admin.list')->toString());
   }
 
 }

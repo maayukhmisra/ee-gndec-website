@@ -71,6 +71,13 @@ function ee_media_schema() {
         'not null'    => TRUE,
         'default'     => 0,
       ],
+      'fid' => [
+        'description' => 'Optional Drupal file_managed.fid for uploaded files (0 = external/manual URL).',
+        'type'        => 'int',
+        'unsigned'    => TRUE,
+        'not null'    => TRUE,
+        'default'     => 0,
+      ],
       'tags' => [
         'description' => 'Comma-separated tags for search/filtering (e.g. syllabus,2024,btech).',
         'type'        => 'varchar',
@@ -113,6 +120,7 @@ function ee_media_schema() {
       'file_type'     => ['file_type'],
       'status_public' => ['status', 'is_public'],
       'ref_id'        => ['ref_id'],
+      'fid'           => ['fid'],
     ],
   ];
 
@@ -269,10 +277,68 @@ function ee_media_install() {
 }
 
 /**
+ * Add the fid column to ee_media_assets and initialize module settings.
+ */
+function ee_media_update_11001() {
+  $schema = \Drupal::database()->schema();
+  if ($schema->tableExists('ee_media_assets') && !$schema->fieldExists('ee_media_assets', 'fid')) {
+    $schema->addField('ee_media_assets', 'fid', [
+      'description' => 'Optional Drupal file_managed.fid for uploaded files (0 = external/manual URL).',
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => TRUE,
+      'default' => 0,
+    ]);
+    $schema->addIndex('ee_media_assets', 'fid', ['fid'], [
+      'fields' => [
+        'fid' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'default' => 0,
+        ],
+      ],
+    ]);
+  }
+
+  $config = \Drupal::configFactory()->getEditable('ee_media.settings');
+  if ($config->isNew()) {
+    $config
+      ->set('allowed_extensions', 'pdf jpg jpeg png webp gif doc docx xls xlsx')
+      ->set('max_file_size_bytes', 10485760)
+      ->set('upload_directory', 'media')
+      ->set('allow_http_urls', TRUE)
+      ->save();
+  }
+}
+
+/**
  * Implements hook_uninstall().
  *
- * Drops the ee_media_assets table when the module is uninstalled.
+ * Cleans up managed file usages and drops the ee_media_assets table.
  */
 function ee_media_uninstall() {
-  \Drupal::database()->schema()->dropTable('ee_media_assets');
+  $db = \Drupal::database();
+  $schema = $db->schema();
+  if ($schema->tableExists('ee_media_assets')) {
+    if ($schema->fieldExists('ee_media_assets', 'fid')) {
+      $fids = $db->select('ee_media_assets', 'm')
+        ->fields('m', ['fid'])
+        ->condition('m.fid', 0, '>')
+        ->execute()
+        ->fetchCol();
+      if ($fids) {
+        $fileStorage = \Drupal::entityTypeManager()->getStorage('file');
+        $fileUsage = \Drupal::service('file.usage');
+        foreach ($fileStorage->loadMultiple(array_unique($fids)) as $file) {
+          $fileUsage->delete($file, 'ee_media', NULL, NULL, 0);
+          if (empty($fileUsage->listUsage($file))) {
+            $file->delete();
+          }
+        }
+      }
+    }
+    $schema->dropTable('ee_media_assets');
+  }
+  \Drupal::configFactory()->getEditable('ee_media.settings')->delete();
 }

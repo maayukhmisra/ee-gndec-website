@@ -43,31 +43,30 @@ ee_media.admin.list:
     _controller: '\Drupal\ee_media\Controller\EeMediaController::adminList'
     _title: 'Manage Media & Documents'
   requirements:
-    _permission: 'administer site configuration'
+    _permission: 'administer ee media+administer site configuration'
 
 ee_media.admin.add:
   path: '/admin/ee-gndec/media/add'
   defaults:
-    _form: '\Drupal\ee_media\Form\MediaAssetForm'
+    _form: 'Drupal\ee_media\Form\MediaAssetForm'
     _title: 'Add Media Asset'
   requirements:
-    _permission: 'administer site configuration'
+    _permission: 'administer ee media+administer site configuration'
 
 ee_media.admin.edit:
   path: '/admin/ee-gndec/media/{id}/edit'
   defaults:
-    _form: '\Drupal\ee_media\Form\MediaAssetForm'
+    _form: 'Drupal\ee_media\Form\MediaAssetForm'
     _title: 'Edit Media Asset'
   requirements:
-    _permission: 'administer site configuration'
+    _permission: 'administer ee media+administer site configuration'
     id: '\d+'
 
 ee_media.admin.delete:
   path: '/admin/ee-gndec/media/{id}/delete'
   defaults:
-    _controller: '\Drupal\ee_media\Controller\EeMediaController::delete'
+    _form: 'Drupal\ee_media\Form\MediaAssetDeleteForm'
     _title: 'Delete Media Asset'
   requirements:
-    _permission: 'administer site configuration'
+    _permission: 'administer ee media+administer site configuration'
     id: '\d+'
-  methods: [GET, POST]

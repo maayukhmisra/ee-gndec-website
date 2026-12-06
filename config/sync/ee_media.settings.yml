@@ -1,0 +1,4 @@
+allowed_extensions: 'pdf jpg jpeg png webp gif doc docx xls xlsx'
+max_file_size_bytes: 10485760
+upload_directory: 'media'
+allow_http_urls: true

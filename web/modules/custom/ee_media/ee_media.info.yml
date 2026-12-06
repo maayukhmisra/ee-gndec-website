@@ -4,3 +4,5 @@ description: 'Document & Media Management module for EE GNDEC website. Centraliz
 package: 'EE GNDEC Custom'
 core_version_requirement: ^11
 version: '1.0.0'
+dependencies:
+  - drupal:file

@@ -1,0 +1,4 @@
+administer ee media:
+  title: 'Administer EE Media assets'
+  description: 'Add, edit, delete, and view all (including non-public) EE department media assets.'
+  restrict access: true

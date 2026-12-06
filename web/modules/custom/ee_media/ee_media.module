@@ -9,14 +9,17 @@
  */
 
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\StreamWrapper\StreamWrapperManager;
+use Drupal\Core\Url;
 
 /**
  * Implements hook_help().
  */
 function ee_media_help($route_name, RouteMatchInterface $route_match) {
   if ($route_name === 'help.page.ee_media') {
-    return '<p>' . t('Provides a centralized Document & Media Management system for the EE GNDEC website. Exposes a JSON API at <code>/api/media</code>. Stores PDFs and images referenced by Notices, Events, Publications, and Labs.') . '</p>';
+    return '<p>' . t('Provides a centralized Document & Media Management system for the EE GNDEC website. Exposes a JSON API at <code>/api/media</code> for public active assets. Stores PDFs and images referenced by Notices, Events, Publications, and Labs.') . '</p>';
   }
+  return NULL;
 }
 
 /**
@@ -26,17 +29,62 @@ function ee_media_help($route_name, RouteMatchInterface $route_match) {
  */
 function ee_media_toolbar() {
   $items = [];
-  if (\Drupal::currentUser()->hasPermission('administer site configuration')) {
+  $currentUser = \Drupal::currentUser();
+  if ($currentUser->hasPermission('administer ee media') || $currentUser->hasPermission('administer site configuration')) {
     $items['ee_media'] = [
       '#type'   => 'toolbar_item',
       'tab'     => [
         '#type'  => 'link',
         '#title' => t('Media'),
-        '#url'   => \Drupal\Core\Url::fromRoute('ee_media.admin.list'),
+        '#url'   => Url::fromRoute('ee_media.admin.list'),
         '#attributes' => ['class' => ['toolbar-icon']],
       ],
       '#weight' => 105,
     ];
   }
   return $items;
+}
+
+/**
+ * Implements hook_file_download().
+ *
+ * Enforces access control when EE Media files are stored in private://.
+ */
+function ee_media_file_download($uri) {
+  if (StreamWrapperManager::getScheme($uri) !== 'private') {
+    return NULL;
+  }
+
+  /** @var \Drupal\file\FileRepositoryInterface $fileRepository */
+  $fileRepository = \Drupal::service('file.repository');
+  $file = $fileRepository->loadByUri($uri);
+  if (!$file) {
+    return NULL;
+  }
+
+  $asset = \Drupal::database()
+    ->select('ee_media_assets', 'm')
+    ->fields('m', ['id', 'status', 'is_public'])
+    ->condition('m.fid', (int) $file->id())
+    ->execute()
+    ->fetchObject();
+
+  if (!$asset) {
+    return NULL;
+  }
+
+  $currentUser = \Drupal::currentUser();
+  if ($currentUser->hasPermission('administer ee media') || $currentUser->hasPermission('administer site configuration')) {
+    $headers = $file->getDownloadHeaders();
+    $headers['X-Content-Type-Options'] = 'nosniff';
+    return $headers;
+  }
+
+  if ((int) $asset->status === 1 && (int) $asset->is_public === 1 && !$file->isTemporary()) {
+    $headers = $file->getDownloadHeaders();
+    $headers['X-Content-Type-Options'] = 'nosniff';
+    return $headers;
+  }
+
+  return -1;
 }

@@ -16,6 +16,11 @@ module:
   dblog: 0
   dynamic_page_cache: 0
   editor: 0
+  ee_events: 0
+  ee_labs: 0
+  ee_media: 0
+  ee_notices: 0
+  ee_research: 0
   field: 0
   field_ui: 0
   file: 0

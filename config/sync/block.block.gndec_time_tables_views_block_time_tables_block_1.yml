@@ -1,0 +1,32 @@
+uuid: 52bae394-a5f3-409f-ac29-ec37b625d68a
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.time_tables
+  module:
+    - system
+    - views
+  theme:
+    - gndec
+id: gndec_time_tables_views_block_time_tables_block_1
+theme: gndec
+region: content
+weight: 0
+provider: null
+plugin: 'views_block:time_tables-block_1'
+settings:
+  id: 'views_block:time_tables-block_1'
+  label: ''
+  label_display: '0'
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /time-tables
+      /academics/time-tables
+      /academics/time-tables/*

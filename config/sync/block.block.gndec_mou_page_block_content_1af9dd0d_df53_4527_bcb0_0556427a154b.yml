@@ -1,0 +1,33 @@
+uuid: 2e79b746-9738-40c2-8878-a4f566f6ec66
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:1af9dd0d-df53-4527-bcb0-0556427a154b'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_mou_page_block_content_1af9dd0d_df53_4527_bcb0_0556427a154b
+theme: gndec
+region: content
+weight: 1
+provider: null
+plugin: 'block_content:1af9dd0d-df53-4527-bcb0-0556427a154b'
+settings:
+  id: 'block_content:1af9dd0d-df53-4527-bcb0-0556427a154b'
+  label: 'files heading mou page'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /mou
+      /academics/mou
+      /academics/mou/*

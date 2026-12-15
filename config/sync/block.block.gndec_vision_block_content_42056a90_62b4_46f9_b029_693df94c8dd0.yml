@@ -1,0 +1,33 @@
+uuid: d5594d8c-23ec-4b1e-bf67-b0ef69acd0d8
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:42056a90-62b4-46f9-b029-693df94c8dd0'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_vision_block_content_42056a90_62b4_46f9_b029_693df94c8dd0
+theme: gndec
+region: content
+weight: 3
+provider: null
+plugin: 'block_content:42056a90-62b4-46f9-b029-693df94c8dd0'
+settings:
+  id: 'block_content:42056a90-62b4-46f9-b029-693df94c8dd0'
+  label: 'Mapping heading in vision page'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /vision
+      /academics/vision
+      /academics/vision/*

@@ -1,0 +1,33 @@
+uuid: d04c7643-a412-4c6e-8be4-5ea1503f8503
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:6228d081-e74a-41fa-9e86-c5eb205e20b1'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_vision_block_content_6228d081_e74a_41fa_9e86_c5eb205e20b1
+theme: gndec
+region: content
+weight: -5
+provider: null
+plugin: 'block_content:6228d081-e74a-41fa-9e86-c5eb205e20b1'
+settings:
+  id: 'block_content:6228d081-e74a-41fa-9e86-c5eb205e20b1'
+  label: 'graduate attributes'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /vision
+      /academics/vision
+      /academics/vision/*

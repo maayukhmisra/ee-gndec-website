@@ -1,0 +1,33 @@
+uuid: 59d85724-75cb-490d-9880-e4f3ae64d026
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:c7e37450-35be-4a1b-a7cf-7f65579c349f'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_bos_block_content_c7e37450_35be_4a1b_a7cf_7f65579c349f
+theme: gndec
+region: hero
+weight: 0
+provider: null
+plugin: 'block_content:c7e37450-35be-4a1b-a7cf-7f65579c349f'
+settings:
+  id: 'block_content:c7e37450-35be-4a1b-a7cf-7f65579c349f'
+  label: 'bos heading'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /bos
+      /academics/bos
+      /academics/bos/*

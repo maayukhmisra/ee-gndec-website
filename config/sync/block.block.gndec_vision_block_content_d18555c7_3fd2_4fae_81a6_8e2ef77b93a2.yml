@@ -1,0 +1,33 @@
+uuid: 8cb90f9d-f6fe-4d96-8732-9b90ff74cd09
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:d18555c7-3fd2-4fae-81a6-8e2ef77b93a2'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_vision_block_content_d18555c7_3fd2_4fae_81a6_8e2ef77b93a2
+theme: gndec
+region: content
+weight: 1
+provider: null
+plugin: 'block_content:d18555c7-3fd2-4fae-81a6-8e2ef77b93a2'
+settings:
+  id: 'block_content:d18555c7-3fd2-4fae-81a6-8e2ef77b93a2'
+  label: 'Attainment Tools heading in vision page'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /vision
+      /academics/vision
+      /academics/vision/*

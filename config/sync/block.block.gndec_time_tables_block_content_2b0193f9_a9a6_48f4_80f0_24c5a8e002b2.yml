@@ -1,0 +1,33 @@
+uuid: 4711309b-b5ce-42c9-aff6-a11d1bb9895c
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:2b0193f9-a9a6-48f4-80f0-24c5a8e002b2'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_time_tables_block_content_2b0193f9_a9a6_48f4_80f0_24c5a8e002b2
+theme: gndec
+region: content
+weight: 1
+provider: null
+plugin: 'block_content:2b0193f9-a9a6-48f4-80f0-24c5a8e002b2'
+settings:
+  id: 'block_content:2b0193f9-a9a6-48f4-80f0-24c5a8e002b2'
+  label: 'Timetable Notice'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /time-tables
+      /academics/time-tables
+      /academics/time-tables/*

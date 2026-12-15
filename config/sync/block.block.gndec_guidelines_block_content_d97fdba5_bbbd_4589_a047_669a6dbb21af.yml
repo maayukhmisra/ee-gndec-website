@@ -1,0 +1,33 @@
+uuid: 16adebe9-efea-478d-94e0-a7067bc53abd
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:d97fdba5-bbbd-4589-a047-669a6dbb21af'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_guidelines_block_content_d97fdba5_bbbd_4589_a047_669a6dbb21af
+theme: gndec
+region: content
+weight: 0
+provider: null
+plugin: 'block_content:d97fdba5-bbbd-4589-a047-669a6dbb21af'
+settings:
+  id: 'block_content:d97fdba5-bbbd-4589-a047-669a6dbb21af'
+  label: 'postgrad student guideline heading'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /guidelines
+      /academics/guidelines
+      /academics/guidelines/*

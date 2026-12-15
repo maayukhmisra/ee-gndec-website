@@ -1,0 +1,33 @@
+uuid: 379116a4-edd4-47c5-b6d4-374321f0777c
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:a0542c88-49c1-4e72-898e-4b205b130469'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_vision_block_content_a0542c88_49c1_4e72_898e_4b205b130469
+theme: gndec
+region: content
+weight: -4
+provider: null
+plugin: 'block_content:a0542c88-49c1-4e72-898e-4b205b130469'
+settings:
+  id: 'block_content:a0542c88-49c1-4e72-898e-4b205b130469'
+  label: 'program outcomes'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /vision
+      /academics/vision
+      /academics/vision/*

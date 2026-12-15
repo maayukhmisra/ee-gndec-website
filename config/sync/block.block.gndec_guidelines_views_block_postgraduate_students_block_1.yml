@@ -1,0 +1,32 @@
+uuid: 5a3ad3bb-42ac-491f-956e-44ff8451796b
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.postgraduate_students
+  module:
+    - system
+    - views
+  theme:
+    - gndec
+id: gndec_guidelines_views_block_postgraduate_students_block_1
+theme: gndec
+region: content
+weight: 1
+provider: null
+plugin: 'views_block:postgraduate_students-block_1'
+settings:
+  id: 'views_block:postgraduate_students-block_1'
+  label: ''
+  label_display: '0'
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /guidelines
+      /academics/guidelines
+      /academics/guidelines/*

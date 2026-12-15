@@ -1,0 +1,33 @@
+uuid: e1434175-3261-4b14-b8e9-be00317d61d8
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:430a8dd6-9148-4e9f-b7b0-3a1360317db5'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_vision_block_content_430a8dd6_9148_4e9f_b7b0_3a1360317db5
+theme: gndec
+region: content
+weight: -7
+provider: null
+plugin: 'block_content:430a8dd6-9148-4e9f-b7b0-3a1360317db5'
+settings:
+  id: 'block_content:430a8dd6-9148-4e9f-b7b0-3a1360317db5'
+  label: 'vision page heading'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /vision
+      /academics/vision
+      /academics/vision/*

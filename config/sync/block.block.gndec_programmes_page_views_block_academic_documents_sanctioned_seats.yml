@@ -1,0 +1,32 @@
+uuid: 8e817a52-759a-4d74-b935-fb51371cfc2a
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.academic_documents
+  module:
+    - system
+    - views
+  theme:
+    - gndec
+id: gndec_programmes_page_views_block_academic_documents_sanctioned_seats
+theme: gndec
+region: content
+weight: 2
+provider: null
+plugin: 'views_block:academic_documents-sanctioned_seats'
+settings:
+  id: 'views_block:academic_documents-sanctioned_seats'
+  label: ''
+  label_display: '0'
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /programmes
+      /academics/programmes
+      /academics/programmes/*

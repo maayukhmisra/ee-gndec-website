@@ -1,0 +1,33 @@
+uuid: c23d534b-bef5-4c6c-9192-399104095490
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:cf5282b1-7e02-4b9c-b13d-80ee95652b3a'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_vision_block_content_cf5282b1_7e02_4b9c_b13d_80ee95652b3a
+theme: gndec
+region: content
+weight: -3
+provider: null
+plugin: 'block_content:cf5282b1-7e02-4b9c-b13d-80ee95652b3a'
+settings:
+  id: 'block_content:cf5282b1-7e02-4b9c-b13d-80ee95652b3a'
+  label: 'program specific outcomes'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /vision
+      /academics/vision
+      /academics/vision/*

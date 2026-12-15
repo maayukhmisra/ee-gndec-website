@@ -1,0 +1,32 @@
+uuid: 0c0f3466-b85b-41b7-8c6a-51563efbebb9
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.blooms_taxonomy
+  module:
+    - system
+    - views
+  theme:
+    - gndec
+id: gndec_guidelines_views_block_blooms_taxonomy_block_1
+theme: gndec
+region: content
+weight: -5
+provider: null
+plugin: 'views_block:blooms_taxonomy-block_1'
+settings:
+  id: 'views_block:blooms_taxonomy-block_1'
+  label: ''
+  label_display: '0'
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /guidelines
+      /academics/guidelines
+      /academics/guidelines/*

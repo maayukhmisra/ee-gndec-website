@@ -1,0 +1,33 @@
+uuid: 28fcda68-56c3-4d6e-b128-e5ce1a0668e6
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:bd343696-8a3d-47de-936d-02edcae8887e'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_videos_page_block_content_bd343696_8a3d_47de_936d_02edcae8887e
+theme: gndec
+region: content
+weight: -100
+provider: null
+plugin: 'block_content:bd343696-8a3d-47de-936d-02edcae8887e'
+settings:
+  id: 'block_content:bd343696-8a3d-47de-936d-02edcae8887e'
+  label: 'Videos Header Block'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /videos
+      /academics/videos
+      /academics/videos/*

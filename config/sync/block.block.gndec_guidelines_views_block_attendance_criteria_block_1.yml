@@ -1,0 +1,32 @@
+uuid: f5263328-5d44-47b9-aa86-c8a27f1d8604
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.attendance_criteria
+  module:
+    - system
+    - views
+  theme:
+    - gndec
+id: gndec_guidelines_views_block_attendance_criteria_block_1
+theme: gndec
+region: content
+weight: -3
+provider: null
+plugin: 'views_block:attendance_criteria-block_1'
+settings:
+  id: 'views_block:attendance_criteria-block_1'
+  label: ''
+  label_display: '0'
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /guidelines
+      /academics/guidelines
+      /academics/guidelines/*

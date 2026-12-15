@@ -1,0 +1,33 @@
+uuid: 44df322b-1bb9-48c4-b670-a8eb15024d50
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:hero_banner:4cfdf3dd-e402-4719-b0c1-5f0cf6ea674d'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_people_page_block_content_4cfdf3dd_e402_4719_b0c1_5f0cf6ea674d
+theme: gndec
+region: hero
+weight: 0
+provider: null
+plugin: 'block_content:4cfdf3dd-e402-4719-b0c1-5f0cf6ea674d'
+settings:
+  id: 'block_content:4cfdf3dd-e402-4719-b0c1-5f0cf6ea674d'
+  label: 'clg image for faculty card'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /people
+      /academics/people
+      /academics/people/*

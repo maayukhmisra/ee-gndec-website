@@ -1,0 +1,23 @@
+uuid: 6e8dc9c6-f0b5-4c86-8e39-8eda6aa2c6ca
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.mapping_doc
+id: node.mapping_doc.status
+field_name: status
+entity_type: node
+bundle: mapping_doc
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

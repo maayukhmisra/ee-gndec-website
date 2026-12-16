@@ -1,0 +1,23 @@
+uuid: 7abe57ba-c6ce-4dc3-9366-bb755a0adb57
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.programme
+id: node.programme.status
+field_name: status
+entity_type: node
+bundle: programme
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

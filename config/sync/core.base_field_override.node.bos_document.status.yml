@@ -1,0 +1,23 @@
+uuid: 943ef316-afb3-4f12-a5fc-c54924510967
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.bos_document
+id: node.bos_document.status
+field_name: status
+entity_type: node
+bundle: bos_document
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

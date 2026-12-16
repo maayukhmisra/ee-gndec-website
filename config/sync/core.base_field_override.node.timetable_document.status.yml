@@ -1,0 +1,23 @@
+uuid: 7c1ce7ec-65a3-44d5-990d-46a6c1f0c1b3
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.timetable_document
+id: node.timetable_document.status
+field_name: status
+entity_type: node
+bundle: timetable_document
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

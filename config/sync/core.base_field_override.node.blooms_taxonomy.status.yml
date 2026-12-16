@@ -1,0 +1,23 @@
+uuid: 2754e531-e19a-4c50-a782-4a0d6c2c7cfa
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.blooms_taxonomy
+id: node.blooms_taxonomy.status
+field_name: status
+entity_type: node
+bundle: blooms_taxonomy
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

@@ -1,0 +1,23 @@
+uuid: 6591486c-1ccb-4536-85b5-03d37615f27f
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.attainment_tools_doc
+id: node.attainment_tools_doc.status
+field_name: status
+entity_type: node
+bundle: attainment_tools_doc
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

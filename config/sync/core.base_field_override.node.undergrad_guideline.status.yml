@@ -1,0 +1,23 @@
+uuid: 9dab74c1-e3e2-49ed-9167-a340d28ec90c
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.undergrad_guideline
+id: node.undergrad_guideline.status
+field_name: status
+entity_type: node
+bundle: undergrad_guideline
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

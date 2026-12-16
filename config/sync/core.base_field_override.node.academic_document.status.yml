@@ -1,0 +1,23 @@
+uuid: 143cbf7b-e474-4979-b08e-a49a86327637
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.academic_document
+id: node.academic_document.status
+field_name: status
+entity_type: node
+bundle: academic_document
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

@@ -1,0 +1,23 @@
+uuid: 539153ce-100d-49ff-86ec-734a8d1cdd52
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.mou_file
+id: node.mou_file.status
+field_name: status
+entity_type: node
+bundle: mou_file
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

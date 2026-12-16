@@ -1,0 +1,23 @@
+uuid: 9d0f9e87-1b4b-40e8-a776-9509ac7a6dce
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.attendance_criteria
+id: node.attendance_criteria.status
+field_name: status
+entity_type: node
+bundle: attendance_criteria
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

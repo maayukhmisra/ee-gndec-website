@@ -1,0 +1,23 @@
+uuid: 09251ac9-e2d7-4ed4-b6b2-5632f5cf331d
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.mtech_power_engg_doc
+id: node.mtech_power_engg_doc.status
+field_name: status
+entity_type: node
+bundle: mtech_power_engg_doc
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

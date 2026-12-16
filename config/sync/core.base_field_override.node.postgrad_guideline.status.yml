@@ -1,0 +1,23 @@
+uuid: 46c4594d-368a-4ff9-9462-bd195b11a5e5
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.postgrad_guideline
+id: node.postgrad_guideline.status
+field_name: status
+entity_type: node
+bundle: postgrad_guideline
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

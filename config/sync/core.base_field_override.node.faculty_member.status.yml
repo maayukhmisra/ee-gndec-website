@@ -1,0 +1,23 @@
+uuid: b7577d9c-30cd-46f1-af58-e8d0ca2dbc02
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.faculty_member
+id: node.faculty_member.status
+field_name: status
+entity_type: node
+bundle: faculty_member
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: Published
+  off_label: Unpublished
+third_party_settings: {  }
+field_type: boolean

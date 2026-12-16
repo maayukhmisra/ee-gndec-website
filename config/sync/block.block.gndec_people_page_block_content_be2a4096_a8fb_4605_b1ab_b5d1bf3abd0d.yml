@@ -1,0 +1,33 @@
+uuid: 2a57f7e0-bf62-439b-b479-936d0a624fb7
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:be2a4096-a8fb-4605-b1ab-b5d1bf3abd0d'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_people_page_block_content_be2a4096_a8fb_4605_b1ab_b5d1bf3abd0d
+theme: gndec
+region: content
+weight: -4
+provider: null
+plugin: 'block_content:be2a4096-a8fb-4605-b1ab-b5d1bf3abd0d'
+settings:
+  id: 'block_content:be2a4096-a8fb-4605-b1ab-b5d1bf3abd0d'
+  label: 'people page heading'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /people
+      /academics/people
+      /academics/people/*

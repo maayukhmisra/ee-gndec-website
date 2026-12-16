@@ -6,6 +6,7 @@ dependencies:
     - 'block_content:text_block:667b5df3-66e2-4f3f-9a4d-53517249f32d'
   module:
     - block_content
+    - system
   theme:
     - gndec
 id: gndec_welcomemessage
@@ -20,4 +21,32 @@ settings:
   label_display: '0'
   provider: block_content
   view_mode: full
-visibility: {  }
+visibility:
+  request_path:
+    id: request_path
+    negate: true
+    pages: |-
+      /bos
+      /academics/bos
+      /academics/bos/*
+      /guidelines
+      /academics/guidelines
+      /academics/guidelines/*
+      /mou
+      /academics/mou
+      /academics/mou/*
+      /people
+      /academics/people
+      /academics/people/*
+      /programmes
+      /academics/programmes
+      /academics/programmes/*
+      /time-tables
+      /academics/time-tables
+      /academics/time-tables/*
+      /videos
+      /academics/videos
+      /academics/videos/*
+      /vision
+      /academics/vision
+      /academics/vision/*

@@ -1,0 +1,33 @@
+uuid: d9f15610-238f-4974-bd54-051166cced7a
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:9be8bfbc-4bc6-4173-bb55-87280e9a592a'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_guidelines_block_content_9be8bfbc_4bc6_4173_bb55_87280e9a592a
+theme: gndec
+region: content
+weight: -6
+provider: null
+plugin: 'block_content:9be8bfbc-4bc6-4173-bb55-87280e9a592a'
+settings:
+  id: 'block_content:9be8bfbc-4bc6-4173-bb55-87280e9a592a'
+  label: 'bloom taxonomy heading'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /guidelines
+      /academics/guidelines
+      /academics/guidelines/*

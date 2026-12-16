@@ -1,0 +1,32 @@
+uuid: d55a1182-dace-4e20-860d-a66e37dfc74d
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.bos_documents
+  module:
+    - system
+    - views
+  theme:
+    - gndec
+id: gndec_bos_views_block_bos_documents_block_1
+theme: gndec
+region: content
+weight: 0
+provider: null
+plugin: 'views_block:bos_documents-block_1'
+settings:
+  id: 'views_block:bos_documents-block_1'
+  label: ''
+  label_display: '0'
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /bos
+      /academics/bos
+      /academics/bos/*

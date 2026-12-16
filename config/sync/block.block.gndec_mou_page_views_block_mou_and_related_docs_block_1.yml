@@ -1,0 +1,32 @@
+uuid: fb091132-0ea5-46fa-b816-11c25cb6d46c
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.mou_and_related_docs
+  module:
+    - system
+    - views
+  theme:
+    - gndec
+id: gndec_mou_page_views_block_mou_and_related_docs_block_1
+theme: gndec
+region: content
+weight: 0
+provider: null
+plugin: 'views_block:mou_and_related_docs-block_1'
+settings:
+  id: 'views_block:mou_and_related_docs-block_1'
+  label: ''
+  label_display: '0'
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /mou
+      /academics/mou
+      /academics/mou/*

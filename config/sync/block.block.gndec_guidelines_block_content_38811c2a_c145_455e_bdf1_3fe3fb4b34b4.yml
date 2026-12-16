@@ -1,0 +1,33 @@
+uuid: 782b9098-ee49-49b5-80ee-c9033cee1881
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:38811c2a-c145-455e-bdf1-3fe3fb4b34b4'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_guidelines_block_content_38811c2a_c145_455e_bdf1_3fe3fb4b34b4
+theme: gndec
+region: content
+weight: -4
+provider: null
+plugin: 'block_content:38811c2a-c145-455e-bdf1-3fe3fb4b34b4'
+settings:
+  id: 'block_content:38811c2a-c145-455e-bdf1-3fe3fb4b34b4'
+  label: 'attendance criteria heading'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /guidelines
+      /academics/guidelines
+      /academics/guidelines/*

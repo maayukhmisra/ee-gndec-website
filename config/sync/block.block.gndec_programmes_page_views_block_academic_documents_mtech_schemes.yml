@@ -1,0 +1,32 @@
+uuid: 25a1af17-f7c7-419a-b536-bc927e1bb079
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.academic_documents
+  module:
+    - system
+    - views
+  theme:
+    - gndec
+id: gndec_programmes_page_views_block_academic_documents_mtech_schemes
+theme: gndec
+region: content
+weight: 4
+provider: null
+plugin: 'views_block:academic_documents-mtech_schemes'
+settings:
+  id: 'views_block:academic_documents-mtech_schemes'
+  label: ''
+  label_display: '0'
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /programmes
+      /academics/programmes
+      /academics/programmes/*

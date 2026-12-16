@@ -1,0 +1,33 @@
+uuid: fd4b4da7-6a65-4864-baf4-99b354160c47
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:2184e7ac-e64b-4647-b3d8-09aabea0f195'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_guidelines_block_content_2184e7ac_e64b_4647_b3d8_09aabea0f195
+theme: gndec
+region: content
+weight: -7
+provider: null
+plugin: 'block_content:2184e7ac-e64b-4647-b3d8-09aabea0f195'
+settings:
+  id: 'block_content:2184e7ac-e64b-4647-b3d8-09aabea0f195'
+  label: 'guidelines heading'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /guidelines
+      /academics/guidelines
+      /academics/guidelines/*

@@ -1,0 +1,33 @@
+uuid: 9f0196fc-ad1d-487d-a003-4ab73658b37f
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'block_content:text_block:5bad0c95-b418-4e53-8bd7-69ee9aaf7052'
+  module:
+    - block_content
+    - system
+  theme:
+    - gndec
+id: gndec_vision_block_content_5bad0c95_b418_4e53_8bd7_69ee9aaf7052
+theme: gndec
+region: content
+weight: -1
+provider: null
+plugin: 'block_content:5bad0c95-b418-4e53-8bd7-69ee9aaf7052'
+settings:
+  id: 'block_content:5bad0c95-b418-4e53-8bd7-69ee9aaf7052'
+  label: 'Mtech Power Engg heading in vision page'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: |-
+      /vision
+      /academics/vision
+      /academics/vision/*

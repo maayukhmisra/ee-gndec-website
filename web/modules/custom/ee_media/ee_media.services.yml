@@ -1,0 +1,8 @@
+services:
+  ee_media.validation:
+    class: Drupal\ee_media\Service\MediaValidationService
+    arguments:
+      - '@config.factory'
+      - '@file_system'
+      - '@image.factory'
+  Drupal\ee_media\Service\MediaValidationService: '@ee_media.validation'

@@ -1,11 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\ee_media\Form;
 
+use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\File\Exception\FileException;
+use Drupal\Core\File\FileExists;
+use Drupal\Core\File\FileSystemInterface;
+use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Database\Database;
+use Drupal\Core\StreamWrapper\StreamWrapperManagerInterface;
 use Drupal\Core\Url;
+use Drupal\ee_media\Service\MediaValidationService;
+use Drupal\file\FileInterface;
+use Drupal\file\FileRepositoryInterface;
+use Drupal\file\FileUsage\FileUsageInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Admin form to Add or Edit a Media Asset.
@@ -14,10 +29,60 @@ use Drupal\Core\Url;
  *   /admin/ee-gndec/media/add
  *   /admin/ee-gndec/media/{id}/edit
  *
- * This form is the central interface for uploading and cataloguing all
- * PDF/image assets used across Notices, Events, Research, and Labs.
+ * Supports managed file uploads and validated external/root-relative URLs.
  */
 class MediaAssetForm extends FormBase {
+
+  /**
+   * Valid owning module options.
+   */
+  private const VALID_MODULES = [
+    'general',
+    'ee_notices',
+    'ee_events',
+    'ee_research',
+    'ee_labs',
+  ];
+
+  /**
+   * Valid file type options.
+   */
+  private const VALID_TYPES = [
+    'pdf',
+    'image',
+    'document',
+    'spreadsheet',
+    'other',
+  ];
+
+  public function __construct(
+    protected Connection $database,
+    protected TimeInterface $time,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected FileSystemInterface $fileSystem,
+    protected FileRepositoryInterface $fileRepository,
+    protected FileUsageInterface $fileUsage,
+    protected FileUrlGeneratorInterface $fileUrlGenerator,
+    protected StreamWrapperManagerInterface $streamWrapperManager,
+    protected MediaValidationService $mediaValidation,
+  ) {}
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    return new static(
+      $container->get('database'),
+      $container->get('datetime.time'),
+      $container->get('entity_type.manager'),
+      $container->get('file_system'),
+      $container->get('file.repository'),
+      $container->get('file.usage'),
+      $container->get('file_url_generator'),
+      $container->get('stream_wrapper_manager'),
+      $container->get('ee_media.validation'),
+    );
+  }
 
   /**
    * {@inheritdoc}
@@ -29,20 +94,23 @@ class MediaAssetForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function buildForm(array $form, FormStateInterface $form_state, int $id = NULL): array {
-    // If an ID is given, load existing record for editing.
+  public function buildForm(array $form, FormStateInterface $form_state, ?int $id = NULL): array {
     $asset = NULL;
-    if ($id) {
-      $asset = Database::getConnection()
+    if ($id !== NULL) {
+      $asset = $this->database
         ->select('ee_media_assets', 'm')
         ->fields('m')
         ->condition('m.id', $id)
         ->execute()
         ->fetchObject();
+
+      if (!$asset) {
+        throw new NotFoundHttpException();
+      }
     }
 
-    // Store ID in form state for use in submitForm.
     $form_state->set('asset_id', $id);
+    $form_state->set('existing_asset', $asset);
 
     $form['title'] = [
       '#type'          => 'textfield',
@@ -62,14 +130,44 @@ class MediaAssetForm extends FormBase {
       '#placeholder'   => 'Brief description of this file...',
     ];
 
+    $allowedExtensions = $this->mediaValidation->getAllowedExtensionsString();
+    $allowedArray = $this->mediaValidation->getAllowedExtensions();
+    $effectiveMaxBytes = $this->mediaValidation->getEffectiveMaxFileSizeBytes();
+    $maxSizeDisplay = number_format($effectiveMaxBytes / 1048576, 2);
+
+    $defaultFids = [];
+    if ($asset && !empty($asset->fid)) {
+      $existingFile = $this->entityTypeManager->getStorage('file')->load((int) $asset->fid);
+      if ($existingFile instanceof FileInterface) {
+        $defaultFids = [(int) $existingFile->id()];
+      }
+    }
+
+    $form['uploaded_file'] = [
+      '#type'              => 'managed_file',
+      '#title'             => $this->t('Upload Media File'),
+      '#upload_location'   => 'temporary://',
+      '#upload_validators' => [
+        'FileExtension'      => ['extensions' => $allowedExtensions],
+        'FileSizeLimit'      => ['fileLimit' => $effectiveMaxBytes],
+        'EeMediaFileContent' => [],
+      ],
+      '#accept'            => '.' . implode(',.', $allowedArray),
+      '#default_value'     => $defaultFids,
+      '#description'       => $this->t('Upload a file directly (allowed: @ext; max size: @max MB). Or leave empty and provide a File URL below.', [
+        '@ext' => implode(', ', $allowedArray),
+        '@max' => $maxSizeDisplay,
+      ]),
+    ];
+
     $form['file_url'] = [
-      '#type'          => 'url',
-      '#title'         => $this->t('File URL'),
-      '#required'      => TRUE,
+      '#type'          => 'textfield',
+      '#title'         => $this->t('File URL (if not uploading a file)'),
+      '#required'      => FALSE,
       '#maxlength'     => 2048,
       '#default_value' => $asset ? $asset->file_url : '',
-      '#placeholder'   => 'https://example.com/files/document.pdf or /sites/default/files/...',
-      '#description'   => $this->t('Full URL or root-relative path to the file. For Drupal-hosted files use <code>/sites/default/files/media/filename.pdf</code>.'),
+      '#placeholder'   => 'https://example.com/files/document.pdf or /sites/default/files/media/document.pdf',
+      '#description'   => $this->t('Full HTTPS/HTTP URL or root-relative path starting with <code>/</code> (e.g. <code>/sites/default/files/media/filename.pdf</code>). Leave blank when uploading a file above.'),
     ];
 
     $form['file_type'] = [
@@ -78,12 +176,13 @@ class MediaAssetForm extends FormBase {
       '#required'      => TRUE,
       '#options'       => [
         'pdf'         => $this->t('PDF Document'),
-        'image'       => $this->t('Image (JPG / PNG / WebP)'),
-        'document'    => $this->t('Word / Text Document'),
-        'spreadsheet' => $this->t('Excel / Spreadsheet'),
+        'image'       => $this->t('Image (JPG / PNG / WebP / GIF)'),
+        'document'    => $this->t('Word Document (DOC / DOCX)'),
+        'spreadsheet' => $this->t('Excel Spreadsheet (XLS / XLSX)'),
         'other'       => $this->t('Other'),
       ],
       '#default_value' => $asset ? $asset->file_type : 'pdf',
+      '#description'   => $this->t('Detected automatically when uploading a file.'),
     ];
 
     $form['file_size_kb'] = [
@@ -91,7 +190,7 @@ class MediaAssetForm extends FormBase {
       '#title'         => $this->t('File Size (KB)'),
       '#min'           => 0,
       '#default_value' => $asset ? (int) $asset->file_size_kb : 0,
-      '#description'   => $this->t('Approximate file size in kilobytes (for display purposes). Enter 0 if unknown.'),
+      '#description'   => $this->t('Calculated automatically for uploaded files. Enter 0 if unknown for external URLs.'),
     ];
 
     $form['module_ref'] = [
@@ -146,7 +245,7 @@ class MediaAssetForm extends FormBase {
     $form['actions']['#type'] = 'actions';
     $form['actions']['submit'] = [
       '#type'       => 'submit',
-      '#value'      => $id ? $this->t('Update Asset') : $this->t('Save Asset'),
+      '#value'      => $id !== NULL ? $this->t('Update Asset') : $this->t('Save Asset'),
       '#attributes' => ['class' => ['button', 'button--primary']],
     ];
     $form['actions']['cancel'] = [
@@ -162,47 +261,189 @@ class MediaAssetForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state): void {
-    $db  = Database::getConnection();
-    $id  = $form_state->get('asset_id');
-    $now = \Drupal::time()->getRequestTime();
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
+    parent::validateForm($form, $form_state);
 
-    $tagsRaw = trim($form_state->getValue('tags'));
-    // Normalise tags: lowercase, strip extra spaces around commas.
-    if ($tagsRaw) {
-      $tags = implode(',', array_map('trim', explode(',', strtolower($tagsRaw))));
+    $title = trim((string) $form_state->getValue('title', ''));
+    if ($title === '') {
+      $form_state->setErrorByName('title', $this->t('Asset title cannot be blank.'));
+    }
+
+    if (!in_array($form_state->getValue('module_ref'), self::VALID_MODULES, TRUE)) {
+      $form_state->setErrorByName('module_ref', $this->t('Invalid owning module selected.'));
+    }
+
+    if (!in_array($form_state->getValue('file_type'), self::VALID_TYPES, TRUE)) {
+      $form_state->setErrorByName('file_type', $this->t('Invalid file type selected.'));
+    }
+
+    if ((int) $form_state->getValue('ref_id', 0) < 0) {
+      $form_state->setErrorByName('ref_id', $this->t('Reference record ID must be 0 or greater.'));
+    }
+
+    if ((int) $form_state->getValue('file_size_kb', 0) < 0) {
+      $form_state->setErrorByName('file_size_kb', $this->t('File size must be 0 or greater.'));
+    }
+
+    $fids = array_values(array_filter(array_map('intval', (array) $form_state->getValue('uploaded_file', []))));
+    $fileUrl = trim((string) $form_state->getValue('file_url', ''));
+    $existingAsset = $form_state->get('existing_asset');
+    $oldFid = $existingAsset ? (int) ($existingAsset->fid ?? 0) : 0;
+    $oldFileUrl = $existingAsset ? (string) $existingAsset->file_url : '';
+
+    // Do not pile on a missing-source error if ManagedFile already failed upload validation.
+    if (empty($fids) && $form_state->getError($form['uploaded_file'])) {
+      return;
+    }
+
+    if (empty($fids) && $fileUrl === '') {
+      $form_state->setErrorByName('uploaded_file', $this->t('Please upload a file or provide a File URL.'));
+      $form_state->setErrorByName('file_url', $this->t('Provide a File URL if no file is uploaded.'));
+      return;
+    }
+
+    if (!empty($fids)) {
+      $newFid = (int) reset($fids);
+      $file = $this->entityTypeManager->getStorage('file')->load($newFid);
+      if (!$file instanceof FileInterface) {
+        $form_state->setErrorByName('uploaded_file', $this->t('The selected file could not be loaded.'));
+        return;
+      }
+
+      foreach ($this->mediaValidation->validateFileEntity($file) as $error) {
+        $form_state->setErrorByName('uploaded_file', $error);
+      }
+
+      if ($fileUrl !== '') {
+        $generatedUrl = $this->fileUrlGenerator->generateString($file->getFileUri());
+        $matchesExisting = ($oldFid > 0 && $fileUrl === $oldFileUrl) || ($fileUrl === $generatedUrl);
+        if (!$matchesExisting) {
+          $form_state->setErrorByName('file_url', $this->t('Remove the uploaded file to enter a custom File URL, or leave File URL blank to use the uploaded file.'));
+        }
+      }
+      return;
+    }
+
+    // No uploaded file; validate the entered File URL.
+    if ($oldFid > 0 && $fileUrl === $oldFileUrl) {
+      $form_state->setErrorByName('file_url', $this->t('The previously uploaded file was removed. Upload a new file or provide a different File URL.'));
+      return;
+    }
+
+    $urlError = $this->mediaValidation->validateFileUrl($fileUrl);
+    if ($urlError !== NULL) {
+      $form_state->setErrorByName('file_url', $urlError);
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
+    $id = $form_state->get('asset_id');
+    $existingAsset = $form_state->get('existing_asset');
+    $oldFid = $existingAsset ? (int) ($existingAsset->fid ?? 0) : 0;
+    $now = $this->time->getRequestTime();
+
+    $tagsRaw = trim((string) $form_state->getValue('tags', ''));
+    if ($tagsRaw !== '') {
+      $tagList = array_filter(array_map('trim', explode(',', strtolower($tagsRaw))), static fn(string $t): bool => $t !== '');
+      $tags = $tagList ? implode(',', $tagList) : NULL;
     }
     else {
       $tags = NULL;
     }
 
+    $isPublic = (int) $form_state->getValue('is_public') ? 1 : 0;
+    $status = (int) $form_state->getValue('status') ? 1 : 0;
+    $fids = array_values(array_filter(array_map('intval', (array) $form_state->getValue('uploaded_file', []))));
+    $newFid = !empty($fids) ? (int) reset($fids) : 0;
+
+    $fileUrl = trim((string) $form_state->getValue('file_url', ''));
+    $fileType = (string) $form_state->getValue('file_type');
+    $fileSizeKb = max(0, (int) $form_state->getValue('file_size_kb', 0));
+    $managedFile = NULL;
+
+    if ($newFid > 0) {
+      $fileStorage = $this->entityTypeManager->getStorage('file');
+      $managedFile = $fileStorage->load($newFid);
+      if ($managedFile instanceof FileInterface) {
+        $targetScheme = (!$isPublic && $this->streamWrapperManager->isValidScheme('private')) ? 'private://' : 'public://';
+        $targetDir = $targetScheme . $this->mediaValidation->getUploadDirectory();
+        $currentDir = $this->fileSystem->dirname($managedFile->getFileUri());
+
+        if ($managedFile->isTemporary() || $currentDir !== $targetDir) {
+          if (!$this->fileSystem->prepareDirectory($targetDir, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS)) {
+            $this->messenger()->addError($this->t('Unable to prepare upload destination directory.'));
+            return;
+          }
+          try {
+            $safeFilename = basename((string) $managedFile->getFilename());
+            $managedFile = $this->fileRepository->move($managedFile, $targetDir . '/' . $safeFilename, FileExists::Rename);
+            $newFid = (int) $managedFile->id();
+          }
+          catch (FileException $e) {
+            $this->logger('ee_media')->error('Failed to store uploaded media file: @message', ['@message' => $e->getMessage()]);
+            $this->messenger()->addError($this->t('Failed to save the uploaded file safely.'));
+            return;
+          }
+        }
+
+        $fileUrl = $this->fileUrlGenerator->generateString($managedFile->getFileUri());
+        $sizeBytes = (int) $managedFile->getSize();
+        $fileSizeKb = $sizeBytes > 0 ? max(1, (int) ceil($sizeBytes / 1024)) : 0;
+        $ext = strtolower(pathinfo((string) $managedFile->getFilename(), PATHINFO_EXTENSION));
+        $fileType = $this->mediaValidation->detectFileType($ext);
+      }
+      else {
+        $this->messenger()->addError($this->t('The uploaded file could not be loaded for saving.'));
+        return;
+      }
+    }
+
     $fields = [
-      'title'        => $form_state->getValue('title'),
-      'description'  => $form_state->getValue('description') ?: NULL,
-      'file_url'     => $form_state->getValue('file_url'),
-      'file_type'    => $form_state->getValue('file_type'),
-      'file_size_kb' => (int) $form_state->getValue('file_size_kb'),
-      'module_ref'   => $form_state->getValue('module_ref'),
-      'ref_id'       => (int) $form_state->getValue('ref_id'),
+      'title'        => trim((string) $form_state->getValue('title')),
+      'description'  => trim((string) $form_state->getValue('description', '')) ?: NULL,
+      'file_url'     => $fileUrl,
+      'file_type'    => $fileType,
+      'file_size_kb' => $fileSizeKb,
+      'module_ref'   => (string) $form_state->getValue('module_ref'),
+      'ref_id'       => max(0, (int) $form_state->getValue('ref_id', 0)),
+      'fid'          => $newFid,
       'tags'         => $tags,
-      'is_public'    => (int) $form_state->getValue('is_public'),
-      'status'       => (int) $form_state->getValue('status'),
-      'uid'          => (int) \Drupal::currentUser()->id(),
+      'is_public'    => $isPublic,
+      'status'       => $status,
     ];
 
-    if ($id) {
-      // UPDATE existing asset record.
-      $db->update('ee_media_assets')
+    if ($id !== NULL) {
+      $this->database->update('ee_media_assets')
         ->fields($fields)
         ->condition('id', $id)
         ->execute();
+      $assetId = (int) $id;
       $this->messenger()->addStatus($this->t('Media asset updated successfully.'));
     }
     else {
-      // INSERT new asset record.
       $fields['created'] = $now;
-      $db->insert('ee_media_assets')->fields($fields)->execute();
+      $fields['uid'] = (int) $this->currentUser()->id();
+      $assetId = (int) $this->database->insert('ee_media_assets')
+        ->fields($fields)
+        ->execute();
       $this->messenger()->addStatus($this->t('Media asset added successfully.'));
+    }
+
+    if ($managedFile instanceof FileInterface && $newFid !== $oldFid) {
+      $this->fileUsage->add($managedFile, 'ee_media', 'ee_media_asset', (string) $assetId);
+    }
+
+    if ($oldFid > 0 && $oldFid !== $newFid) {
+      $oldFile = $this->entityTypeManager->getStorage('file')->load($oldFid);
+      if ($oldFile instanceof FileInterface) {
+        $this->fileUsage->delete($oldFile, 'ee_media', 'ee_media_asset', (string) $assetId, 0);
+        if (empty($this->fileUsage->listUsage($oldFile))) {
+          $oldFile->delete();
+        }
+      }
     }
 
     $form_state->setRedirectUrl(Url::fromRoute('ee_media.admin.list'));

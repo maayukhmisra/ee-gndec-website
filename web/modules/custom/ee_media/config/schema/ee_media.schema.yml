@@ -1,0 +1,16 @@
+ee_media.settings:
+  type: config_object
+  label: 'EE Media settings'
+  mapping:
+    allowed_extensions:
+      type: string
+      label: 'Space-separated list of allowed file extensions'
+    max_file_size_bytes:
+      type: integer
+      label: 'Maximum uploaded file size in bytes'
+    upload_directory:
+      type: string
+      label: 'Subdirectory inside public:// or private:// where uploaded media files are stored'
+    allow_http_urls:
+      type: boolean
+      label: 'Whether plain http:// external URLs are permitted alongside https:// and root-relative paths'
